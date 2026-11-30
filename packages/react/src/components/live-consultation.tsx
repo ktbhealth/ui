@@ -278,6 +278,9 @@ export interface LiveConsultationHeaderProps {
 	anamnesisOpen?: boolean;
 	onToggleAnamnesis?: () => void;
 	onEndConsultation?: () => void;
+	/** Trailing slot after the built-in buttons — e.g. the way out of
+	 * the screen once the consultation has ended. */
+	actions?: React.ReactNode;
 	labels?: Partial<LiveConsultationLabels>;
 	className?: string;
 }
@@ -292,6 +295,7 @@ export function LiveConsultationHeader({
 	anamnesisOpen = false,
 	onToggleAnamnesis,
 	onEndConsultation,
+	actions,
 	labels: labelsProp,
 	className,
 }: LiveConsultationHeaderProps) {
@@ -426,6 +430,7 @@ export function LiveConsultationHeader({
 						{L.endConsultation}
 					</Button>
 				) : null}
+				{actions}
 			</div>
 		</header>
 	);
@@ -1068,6 +1073,8 @@ export interface LiveConsultationProps {
 	onOpenSettings?: () => void;
 	onAddNote?: () => void;
 	onToggleTranscription?: () => void;
+	/** Trailing header slot — see `LiveConsultationHeaderProps.actions`. */
+	headerActions?: React.ReactNode;
 	labels?: Partial<LiveConsultationLabels>;
 	className?: string;
 }
@@ -1092,6 +1099,7 @@ export function LiveConsultation({
 	onOpenSettings,
 	onAddNote,
 	onToggleTranscription,
+	headerActions,
 	labels: labelsProp,
 	className,
 }: LiveConsultationProps) {
@@ -1120,6 +1128,7 @@ export function LiveConsultation({
 				anamnesisOpen={anamnesisOpen}
 				onToggleAnamnesis={anamnesis ? toggleAnamnesis : undefined}
 				onEndConsultation={onEndConsultation}
+				actions={headerActions}
 				labels={L}
 			/>
 
