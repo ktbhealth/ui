@@ -937,7 +937,10 @@ export function AnamnesisDrawer({
 			<SheetContent
 				side="right"
 				showCloseButton={false}
-				className={cn("w-full gap-0 p-0 sm:max-w-[520px]", className)}
+				// Sheet sizes right-side panels through a `data-[side=right]:`
+				// variant; a plain `sm:max-w-*` loses to it, so the width has
+				// to be set (and overridden by consumers) on the same variant.
+				className={cn("w-full gap-0 p-0 data-[side=right]:sm:max-w-[520px]", className)}
 			>
 				<SheetTitle className="sr-only">{L.anamnesisDrawerTitle}</SheetTitle>
 				<div className="flex shrink-0 items-center justify-between gap-2 border-b bg-card/60 px-4 py-3">
