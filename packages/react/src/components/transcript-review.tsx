@@ -339,7 +339,8 @@ export interface TranscriptPlayerBarProps extends React.ComponentProps<"div"> {
 	audioSource?: ReviewAudioSource;
 	/** Transcription engine tag, e.g. "Whisper-Large-v3 Turbo". */
 	modelLabel?: React.ReactNode;
-	/** Right-side badge, defaults to "Audio Master Sync". */
+	/** Badge next to the title, defaults to "Audio Master Sync" — pass
+	 * `null` to drop it. */
 	syncLabel?: React.ReactNode;
 	playbackLabel?: React.ReactNode;
 	speedLabel?: string;
@@ -402,9 +403,11 @@ export function TranscriptPlayerBar({
 						<GaugeIcon className="size-4 text-primary" />
 						{playbackLabel}
 					</span>
-					<Badge variant="secondary" className="text-[10px] tracking-wider uppercase">
-						{syncLabel}
-					</Badge>
+					{syncLabel ? (
+						<Badge variant="secondary" className="text-[10px] tracking-wider uppercase">
+							{syncLabel}
+						</Badge>
+					) : null}
 					{modelLabel ? (
 						<span className="hidden items-center gap-1.5 font-mono text-[11px] text-muted-foreground sm:flex">
 							<span className="size-1.5 rounded-full bg-success" />
@@ -488,7 +491,10 @@ export function TranscriptPlayerBar({
 						}}
 						className="group relative flex-1 cursor-pointer py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 					>
-						<div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+						{/* The bar sits on a muted surface, so a muted track would
+						 * vanish — the track takes a foreground tint instead and
+						 * stays visible end to end before playback starts. */}
+						<div className="h-2 w-full overflow-hidden rounded-full bg-foreground/15">
 							<div
 								className="h-full rounded-full bg-primary transition-[width] duration-150"
 								style={{ width: `${progress * 100}%` }}
@@ -649,15 +655,26 @@ export interface TranscriptSegmentProps extends React.ComponentProps<"div"> {
 	active?: boolean;
 	/** Click-to-seek handler (receives segment start seconds). */
 	onSeek?: () => void;
+	/** Header slot, right of the topic tag — e.g. an edit button. */
+	actions?: React.ReactNode;
+	/** Inline content after the text — e.g. an "edited" tag. */
+	suffix?: React.ReactNode;
+	/** Replaces the text body — e.g. an inline editor. */
+	children?: React.ReactNode;
 }
 
 /** One timestamped segment card inside a speaker turn: mm:ss stamp,
  * optional topic tag and the transcribed text. Flagged segments get
- * warning styling. */
+ * warning styling. `actions`, `suffix` and `children` let a consumer
+ * hang per-segment tooling (inline correction, edit markers) off the
+ * card without re-implementing it. */
 export function TranscriptSegment({
 	segment,
 	active = false,
 	onSeek,
+	actions,
+	suffix,
+	children,
 	className,
 	...props
 }: TranscriptSegmentProps) {
@@ -693,26 +710,36 @@ export function TranscriptSegment({
 				) : (
 					<span />
 				)}
-				{segment.label ? (
-					<Badge
-						variant="secondary"
-						className={cn(
-							"text-[10px]",
-							segment.flagged ? "bg-warning/20 text-warning" : "text-muted-foreground",
-						)}
-					>
-						{segment.flagged ? <TriangleAlertIcon data-icon="inline-start" /> : null}
-						{segment.label}
-					</Badge>
-				) : null}
+				<div className="flex items-center gap-1.5">
+					{segment.label ? (
+						<Badge
+							variant="secondary"
+							className={cn(
+								"text-[10px]",
+								segment.flagged ? "bg-warning/20 text-warning" : "text-muted-foreground",
+							)}
+						>
+							{segment.flagged ? <TriangleAlertIcon data-icon="inline-start" /> : null}
+							{segment.label}
+						</Badge>
+					) : null}
+					{actions}
+				</div>
 			</div>
-			{onSeek ? (
-				<button type="button" onClick={onSeek} className="text-left">
-					{segment.text}
-				</button>
-			) : (
-				<p>{segment.text}</p>
-			)}
+			{children ??
+				(onSeek ? (
+					<div>
+						<button type="button" onClick={onSeek} className="text-left">
+							{segment.text}
+						</button>
+						{suffix}
+					</div>
+				) : (
+					<p>
+						{segment.text}
+						{suffix}
+					</p>
+				))}
 		</div>
 	);
 }
@@ -724,6 +751,10 @@ export interface TranscriptTurnProps extends React.ComponentProps<"div"> {
 	/** Current playhead (seconds) — highlights the active segment. */
 	currentTimeSec?: number;
 	onSeekSegment?: (segmentIndex: number, startSec?: number) => void;
+	/** Per-segment render override. Receives the props the default
+	 * `TranscriptSegment` would get — spread them onto a
+	 * `TranscriptSegment` and add `actions` / `suffix` / `children`. */
+	renderSegment?: (segmentIndex: number, props: TranscriptSegmentProps) => React.ReactNode;
 }
 
 /** One diarized speaker turn: avatar + name/role/time header plus its
@@ -733,6 +764,7 @@ export function TranscriptTurn({
 	index = 0,
 	currentTimeSec,
 	onSeekSegment,
+	renderSegment,
 	className,
 	...props
 }: TranscriptTurnProps) {
@@ -775,17 +807,18 @@ export function TranscriptTurn({
 								segment.startSec != null &&
 								currentTimeSec >= segment.startSec &&
 								(segment.endSec == null || currentTimeSec < segment.endSec);
-							return (
-								<TranscriptSegment
-									key={i}
-									segment={segment}
-									active={active}
-									onSeek={
-										onSeekSegment && segment.startSec != null
-											? () => onSeekSegment(i, segment.startSec)
-											: undefined
-									}
-								/>
+							const segmentProps: TranscriptSegmentProps = {
+								segment,
+								active,
+								onSeek:
+									onSeekSegment && segment.startSec != null
+										? () => onSeekSegment(i, segment.startSec)
+										: undefined,
+							};
+							return renderSegment ? (
+								<React.Fragment key={i}>{renderSegment(i, segmentProps)}</React.Fragment>
+							) : (
+								<TranscriptSegment key={i} {...segmentProps} />
 							);
 						})}
 					</div>
@@ -807,6 +840,13 @@ export interface TranscriptFeedProps extends React.ComponentProps<"div"> {
 	onSeekSegment?: (turnIndex: number, segmentIndex: number, startSec?: number) => void;
 	/** Max height of the scrollable feed. */
 	maxHeight?: number | string;
+	/** Per-segment render override: (turnIndex, segmentIndex, props) —
+	 * see `TranscriptTurnProps.renderSegment`. */
+	renderSegment?: (
+		turnIndex: number,
+		segmentIndex: number,
+		props: TranscriptSegmentProps,
+	) => React.ReactNode;
 }
 
 /** Scrollable dialogue feed of diarized speaker turns. */
@@ -815,6 +855,7 @@ export function TranscriptFeed({
 	currentTimeSec,
 	onSeekSegment,
 	maxHeight = 480,
+	renderSegment,
 	className,
 	...props
 }: TranscriptFeedProps) {
@@ -833,6 +874,9 @@ export function TranscriptFeed({
 						index={i}
 						currentTimeSec={currentTimeSec}
 						onSeekSegment={(segIdx, startSec) => onSeekSegment?.(i, segIdx, startSec)}
+						renderSegment={
+							renderSegment ? (segIdx, segProps) => renderSegment(i, segIdx, segProps) : undefined
+						}
 					/>
 				))}
 			</div>
@@ -960,6 +1004,11 @@ export interface TranscriptReviewProps
 	onConfirm?: () => void;
 	confirmDisabled?: boolean;
 	labels?: TranscriptReviewLabels;
+	/** Per-segment render override forwarded to the feed. */
+	renderSegment?: TranscriptFeedProps["renderSegment"];
+	/** Content of the anamnesis step — compose it from the
+	 * anamnesis-review blocks. */
+	anamnesis?: React.ReactNode;
 }
 
 /**
@@ -998,6 +1047,8 @@ export function TranscriptReview({
 	onConfirm,
 	confirmDisabled,
 	labels,
+	renderSegment,
+	anamnesis,
 	className,
 	...props
 }: TranscriptReviewProps) {
@@ -1141,6 +1192,7 @@ export function TranscriptReview({
 							currentTimeSec={audio.positionSec}
 							onSeekSegment={onSeekSegment}
 							maxHeight={480}
+							renderSegment={renderSegment}
 						/>
 						<div className="border-t p-4">
 							<ReviewFooter
@@ -1154,9 +1206,11 @@ export function TranscriptReview({
 						</div>
 					</>
 				) : (
-					<div className="flex min-h-40 items-center justify-center p-8 text-sm text-muted-foreground">
-						Anamnesis review step — compose with the anamnesis panel blocks.
-					</div>
+					(anamnesis ?? (
+						<div className="flex min-h-40 items-center justify-center p-8 text-sm text-muted-foreground">
+							Anamnesis review step — compose with the anamnesis panel blocks.
+						</div>
+					))
 				)}
 			</Card>
 		</div>
