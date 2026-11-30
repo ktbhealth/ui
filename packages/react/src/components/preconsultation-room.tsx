@@ -470,7 +470,11 @@ export interface AudioPreviewScreenProps extends React.ComponentProps<"div"> {
 	/** Center avatar initials + caption (defaults to the physician). */
 	avatarInitials?: string;
 	avatarCaption?: React.ReactNode;
-	/** Whether the acoustic rings pulse (default: status !== "muted"). */
+	/**
+	 * Forces the avatar's speaking animation on or off. By default it follows
+	 * `vuLevel`: the halo appears while the capture level is above the speech
+	 * threshold and the mic is not muted.
+	 */
 	pulsing?: boolean;
 	micMuted?: boolean;
 	onMicToggle?: () => void;
@@ -483,6 +487,9 @@ export interface AudioPreviewScreenProps extends React.ComponentProps<"div"> {
 	testLabel?: React.ReactNode;
 	labels?: Partial<PreconsultationRoomLabels>;
 }
+
+/** Capture level (0–1) above which the avatar shows the speaking halo. */
+const SPEAKING_LEVEL_THRESHOLD = 0.08;
 
 const STATUS_BADGE_CLASS: Record<PreconsultationAudioStatus, string> = {
 	ready: "bg-success/10 text-success",
@@ -516,7 +523,9 @@ function AudioPreviewScreen({
 }: AudioPreviewScreenProps) {
 	const t = useMergedLabels(labels);
 	const resolvedDeviceLabel = deviceLabel ?? (deviceDetail ?? t.deviceInPerson);
-	const ringsActive = pulsing ?? status !== "muted";
+	const level = Math.max(0, Math.min(1, vuLevel ?? 0));
+	const speaking =
+		!micMuted && status !== "muted" && (pulsing ?? level > SPEAKING_LEVEL_THRESHOLD);
 	return (
 		<div className="flex w-full flex-col items-center">
 			<div
@@ -592,17 +601,29 @@ function AudioPreviewScreen({
 					)}
 				</div>
 
-				{/* center: avatar + acoustic rings */}
+				{/* center: avatar — a single halo breathes with the voice */}
 				<div className="relative z-10 my-auto flex flex-col items-center justify-center">
-					<div className="relative flex items-center justify-center">
-						{ringsActive ? (
-							<>
-								<span className="absolute size-36 scale-125 animate-pulse rounded-full border border-primary/20" />
-								<span className="absolute size-28 scale-110 rounded-full border border-success/30" />
-								<span className="absolute size-24 rounded-full bg-primary/10" />
-							</>
-						) : null}
-						<Avatar className="relative z-10 size-20 border-2 border-primary bg-muted shadow-xl">
+					<div
+						className="relative flex items-center justify-center"
+						data-speaking={speaking ? "" : undefined}
+					>
+						<span
+							aria-hidden
+							data-slot="preconsultation-speaking-halo"
+							className={cn(
+								"absolute size-20 rounded-full bg-primary/25 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none",
+								speaking ? "opacity-100" : "opacity-0",
+								// no live level to follow (forced on) — fall back to a steady pulse
+								speaking && vuLevel === undefined && "animate-pulse",
+							)}
+							style={{ transform: `scale(${speaking ? 1.15 + level * 0.35 : 1})` }}
+						/>
+						<Avatar
+							className={cn(
+								"relative z-10 size-20 border-2 border-primary bg-muted shadow-xl transition-shadow duration-150",
+								speaking && "ring-4 ring-primary/30",
+							)}
+						>
 							<AvatarFallback className="bg-transparent text-2xl font-bold tracking-tight text-primary">
 								{avatarInitials ?? "?"}
 							</AvatarFallback>
