@@ -339,7 +339,8 @@ export interface TranscriptPlayerBarProps extends React.ComponentProps<"div"> {
 	audioSource?: ReviewAudioSource;
 	/** Transcription engine tag, e.g. "Whisper-Large-v3 Turbo". */
 	modelLabel?: React.ReactNode;
-	/** Right-side badge, defaults to "Audio Master Sync". */
+	/** Badge next to the title, defaults to "Audio Master Sync" — pass
+	 * `null` to drop it. */
 	syncLabel?: React.ReactNode;
 	playbackLabel?: React.ReactNode;
 	speedLabel?: string;
@@ -402,9 +403,11 @@ export function TranscriptPlayerBar({
 						<GaugeIcon className="size-4 text-primary" />
 						{playbackLabel}
 					</span>
-					<Badge variant="secondary" className="text-[10px] tracking-wider uppercase">
-						{syncLabel}
-					</Badge>
+					{syncLabel ? (
+						<Badge variant="secondary" className="text-[10px] tracking-wider uppercase">
+							{syncLabel}
+						</Badge>
+					) : null}
 					{modelLabel ? (
 						<span className="hidden items-center gap-1.5 font-mono text-[11px] text-muted-foreground sm:flex">
 							<span className="size-1.5 rounded-full bg-success" />
@@ -488,7 +491,10 @@ export function TranscriptPlayerBar({
 						}}
 						className="group relative flex-1 cursor-pointer py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
 					>
-						<div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+						{/* The bar sits on a muted surface, so a muted track would
+						 * vanish — the track takes a foreground tint instead and
+						 * stays visible end to end before playback starts. */}
+						<div className="h-2 w-full overflow-hidden rounded-full bg-foreground/15">
 							<div
 								className="h-full rounded-full bg-primary transition-[width] duration-150"
 								style={{ width: `${progress * 100}%` }}
