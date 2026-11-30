@@ -890,6 +890,12 @@ export interface AnamnesisDrawerProps {
 	onEdit?: () => void;
 	onSave?: () => void;
 	onConclude?: () => void;
+	/** Extra content after the sections — e.g. an empty state. */
+	children?: React.ReactNode;
+	/** Replaces the footer's sync indicator (pass `null` to hide it). */
+	footerStatus?: React.ReactNode;
+	/** Custom footer actions, rendered before Edit/Save/Conclude. */
+	footerActions?: React.ReactNode;
 	labels?: Partial<LiveConsultationLabels>;
 	className?: string;
 }
@@ -909,6 +915,9 @@ export function AnamnesisDrawer({
 	onEdit,
 	onSave,
 	onConclude,
+	children,
+	footerStatus,
+	footerActions,
 	labels: labelsProp,
 	className,
 }: AnamnesisDrawerProps) {
@@ -971,20 +980,26 @@ export function AnamnesisDrawer({
 						{sections.map((section, i) => (
 							<AnamnesisSectionCard key={section.id ?? i} {...section} />
 						))}
+						{children}
 					</div>
 				</ScrollArea>
 
 				<div className="flex shrink-0 items-center justify-between gap-2 border-t bg-card/60 p-3">
-					<span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-						<span
-							className={cn(
-								"size-1.5 rounded-full",
-								synced ? "bg-success" : "bg-warning",
-							)}
-						/>
-						{synced ? L.synchronized : L.pendingSync}
-					</span>
-					<div className="flex items-center gap-2">
+					{footerStatus !== undefined ? (
+						<span className="min-w-0">{footerStatus}</span>
+					) : (
+						<span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+							<span
+								className={cn(
+									"size-1.5 rounded-full",
+									synced ? "bg-success" : "bg-warning",
+								)}
+							/>
+							{synced ? L.synchronized : L.pendingSync}
+						</span>
+					)}
+					<div className="flex shrink-0 items-center gap-2">
+						{footerActions}
 						{onEdit ? (
 							<Button
 								variant="outline"
