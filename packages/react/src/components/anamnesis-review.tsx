@@ -412,6 +412,8 @@ export interface ConsultationAudioCardProps extends Omit<React.ComponentProps<"d
 	telemetry?: React.ReactNode;
 	playLabel?: string;
 	pauseLabel?: string;
+	/** Overrides for the capture-source badge copy. */
+	audioSourceLabels?: Partial<Record<AnamnesisAudioSource, React.ReactNode>>;
 }
 
 function ConsultationAudioCard({
@@ -424,6 +426,7 @@ function ConsultationAudioCard({
 	telemetry,
 	playLabel = "Play",
 	pauseLabel = "Pause",
+	audioSourceLabels,
 	className,
 	...props
 }: ConsultationAudioCardProps) {
@@ -472,7 +475,8 @@ function ConsultationAudioCard({
 								) : (
 									<MicIcon data-icon="inline-start" />
 								)}
-								{audioSource === "tab" ? "Meeting tab audio" : "Microphone"}
+								{audioSourceLabels?.[audioSource] ??
+									(audioSource === "tab" ? "Meeting tab audio" : "Microphone")}
 							</Badge>
 						) : null}
 						{telemetry ? <span>{telemetry}</span> : null}
@@ -496,6 +500,8 @@ export interface SupportTranscriptProps extends Omit<React.ComponentProps<"div">
 	turns: readonly AnamnesisTranscriptTurn[];
 	/** Extra classes for the scrollable list (e.g. height constraints). */
 	listClassName?: string;
+	/** Badge copy for turns flagged `uncertain`. */
+	uncertainLabel?: React.ReactNode;
 }
 
 function SupportTranscript({
@@ -503,6 +509,7 @@ function SupportTranscript({
 	participantsLabel,
 	turns,
 	listClassName,
+	uncertainLabel = "uncertain",
 	className,
 	...props
 }: SupportTranscriptProps) {
@@ -549,7 +556,7 @@ function SupportTranscript({
 										) : null}
 										{turn.uncertain ? (
 											<Badge variant="outline" className="ml-auto text-[9px] font-normal">
-												uncertain
+												{uncertainLabel}
 											</Badge>
 										) : null}
 									</div>
