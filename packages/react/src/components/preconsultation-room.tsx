@@ -116,6 +116,10 @@ export interface PreconsultationRoomLabels {
 	networkStatus: string;
 	encryption: string;
 	connectionStable: string;
+	/** Suffix after the physician's name on the preview avatar. */
+	selfSuffix: string;
+	/** Tooltip on the disabled start button while consent is unchecked. */
+	consentRequiredHint: string;
 }
 
 export const PRECONSULTATION_ROOM_LABELS: PreconsultationRoomLabels = {
@@ -149,6 +153,8 @@ export const PRECONSULTATION_ROOM_LABELS: PreconsultationRoomLabels = {
 	networkStatus: "Network status",
 	encryption: "End-to-end encrypted",
 	connectionStable: "Stable connection",
+	selfSuffix: "(You)",
+	consentRequiredHint: "Check the consent box to enable",
 };
 
 /* --------------------------------- helpers --------------------------------- */
@@ -1081,7 +1087,7 @@ function PreconsultationRoom({
 							selectedDeviceId={selectedDeviceId}
 							onDeviceChange={onDeviceChange}
 							avatarInitials={physician.initials ?? initialsOf(physician.name)}
-							avatarCaption={`${physician.name} (You)`}
+							avatarCaption={`${physician.name} ${t.selfSuffix}`}
 							micMuted={micMuted}
 							onMicToggle={() => setMicMuted(!micMuted)}
 							onSpeakerToggle={onSpeakerToggle}
@@ -1127,7 +1133,7 @@ function PreconsultationRoom({
 										<TooltipTrigger render={<span className="block w-full" />}>
 											{startButton}
 										</TooltipTrigger>
-										<TooltipContent>Check the consent box to enable</TooltipContent>
+										<TooltipContent>{t.consentRequiredHint}</TooltipContent>
 									</Tooltip>
 								)}
 								{onPostpone ? (
